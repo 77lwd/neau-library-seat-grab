@@ -1,0 +1,187 @@
+/* 作为整屏开场使用：把「预览播放器」的外壳全部去掉，只留动画本体。
+   body 已在 index.html 上固定为 native 模式（无标题栏、无红黄绿点、无控制条）。 */
+.preview-heading,
+.controls,
+.preview-note,
+.end-screen,
+.traffic,
+#image-settings,
+#asset-error {
+  display: none !important;
+}
+
+/* 跳过按钮原本悬停才出现，很多人不知道可以按。这里常驻低透明，悬停变亮。 */
+.skip {
+  opacity: .32;
+  letter-spacing: .12em;
+}
+.window:hover .skip,
+.skip:focus-visible {
+  opacity: 1;
+}
+
+/* 收尾时整块淡出由外层页面接管，这里不要留任何残影 */
+.scene {
+  background: #08060d;
+}
+
+/* ── 让它一直在动 ────────────────────────────────────────────────
+   原版 2.6~4.2s 是彻底静止的（雷达盘 + 头像 + 标题），一秒半没有任何变化，
+   看起来就像卡住。补四层互不打架的持续运动，幅度都在 1% 量级，
+   既不停下来，也不会「炸」。 */
+
+/* 1. 雷达扫描：一圈很淡的扇形光带，6.4 秒转一周 */
+.radar::after {
+  content: "";
+  position: absolute;
+  inset: 1%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg,
+      rgba(255, 218, 236, 0) 0deg,
+      rgba(255, 218, 236, 0) 280deg,
+      rgba(255, 218, 236, .09) 340deg,
+      rgba(255, 218, 236, .20) 358deg,
+      rgba(255, 218, 236, 0) 360deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 34%, #000 46% 96%, transparent 100%);
+  mask: radial-gradient(circle, transparent 0 34%, #000 46% 96%, transparent 100%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: hostSweep 6.4s linear infinite;
+}
+@keyframes hostSweep {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* 2. 刻度环极慢自转：62 秒一圈，几乎察觉不到，但整块画面永远有微小变化 */
+.dial .ticks {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+  animation: hostSpin 62s linear infinite;
+}
+@keyframes hostSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* 3. 头像呼吸：5.6 秒一个来回，缩放只有 1.4%，靠边框光晕一起呼吸来提示 */
+.avatar-frame {
+  animation: hostBreath 5.6s ease-in-out infinite;
+}
+@keyframes hostBreath {
+  0%, 100% { transform: scale(1);      box-shadow: 0 0 16px rgba(241, 138, 181, .08); }
+  50%      { transform: scale(1.014);  box-shadow: 0 0 28px rgba(241, 138, 181, .22); }
+}
+
+/* 4. 日志行尾的光标一直在闪，让左下角不是死的 */
+.boot-logs > div:last-child::after {
+  content: "_";
+  margin-left: 2px;
+  opacity: .8;
+  animation: hostBlink 1.05s steps(1, end) infinite;
+}
+@keyframes hostBlink {
+  0%, 49%   { opacity: .85; }
+  50%, 100% { opacity: 0; }
+}
+
+/* ── 第二页（大图）也要活着 ──────────────────────────────────────
+   原版这一页的动态来自 assets/wallpaper.mp4（一张会播的动态壁纸）；
+   这个 fork 里没有那个文件，于是只剩「静图 + 3.58 秒 1.2% 推镜」，
+   换算下来 1440px 宽的画面 3.5 秒只放大 17px，肉眼就是死画面。
+   画面本体的推镜、视差、扫光已在 animation.js 里加强，
+   这里补三层环境光：云上的流光、暗角呼吸、扫描线缓慢下行。 */
+
+/* 1. 流光：两团冷白光在云层上缓慢横移，像光从云缝里走过去
+      —— 渐变本身就是软的，不加 blur、不用 screen 混合：
+      满屏 blur + 混合模式会把合成帧率从 60 打到 30，不值。 */
+.shade::before {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  background:
+    radial-gradient(46% 40% at 26% 30%, rgba(214, 240, 255, .18), transparent 68%),
+    radial-gradient(52% 44% at 74% 58%, rgba(168, 216, 255, .13), transparent 70%),
+    radial-gradient(34% 30% at 54% 76%, rgba(255, 246, 232, .10), transparent 70%);
+  animation: hostCloudLight 19s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes hostCloudLight {
+  0%   { transform: translate3d(-3%, 1.6%, 0) scale(1.02); }
+  50%  { transform: translate3d(1.4%, -1.8%, 0) scale(1.08); }
+  100% { transform: translate3d(3.2%, 2.2%, 0) scale(1.04); }
+}
+
+/* 2. 暗角呼吸：四角极慢地收放，制造景深在变的感觉 */
+.shade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(74% 70% at 50% 46%, transparent 38%, rgba(8, 10, 20, .62) 100%);
+  animation: hostVignette 10.5s ease-in-out infinite;
+}
+@keyframes hostVignette {
+  0%, 100% { opacity: .34; }
+  50%      { opacity: .58; }
+}
+
+/* 3. 扫描线：极慢下行 + 极慢明暗，别让它变成一块死纹理 */
+.scanlines {
+  background-position: 0 0;
+  animation: hostScanDrift 6.8s linear infinite,
+             hostScanBreath 12s ease-in-out infinite;
+}
+@keyframes hostScanDrift { to { background-position: 0 4px; } }
+@keyframes hostScanBreath {
+  0%, 100% { opacity: .020; }
+  50%      { opacity: .038; }
+}
+
+/* 4. 字幕原本是深蓝色，压在这张图的深色兜帽上几乎看不见，
+      换成浅色 + 双侧阴影，亮天空和暗衣服上都读得清 */
+.subtitle {
+  color: #f2f7ff;
+  text-shadow: 0 1px 3px rgba(4, 8, 18, .85), 0 0 18px rgba(4, 8, 18, .62);
+}
+
+/* 5. 旁白：浏览器在没有用户手势时会拒绝有声播放，
+      这时露一个补播入口，点了就把当前这一句补上 */
+.voice-hint {
+  position: absolute;
+  z-index: 6;
+  top: clamp(14px, 2.6vh, 30px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 15px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  font-size: 11px;
+  letter-spacing: .08em;
+  line-height: 1;
+  color: rgba(255, 255, 255, .88);
+  background: rgba(10, 8, 14, .5);
+  border: 1px solid rgba(255, 255, 255, .22);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: voiceHintIn .32s ease both;
+}
+.voice-hint[hidden] { display: none; }
+.voice-hint:hover { color: #fff; background: rgba(10, 8, 14, .78); }
+@keyframes voiceHintIn {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* 减弱动效时全部关掉 */
+@media (prefers-reduced-motion: reduce) {
+  .radar::after,
+  .avatar-frame,
+  .dial .ticks,
+  .boot-logs > div:last-child::after,
+  .shade::before,
+  .shade::after,
+  .scanlines {
+    animation: none;
+  }
+}
